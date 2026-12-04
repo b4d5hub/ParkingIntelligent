@@ -19,7 +19,9 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "css",
             "styles": ["src/tailwind.css"],
-            "assets": []
+            "assets": [
+              { "glob": "**/*", "input": "src/assets", "output": "assets" }
+            ]
           },
           "configurations": {
             "production": {

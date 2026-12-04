@@ -14,7 +14,7 @@ type TariffHistoryEntry = { id?: string | number; prixDh: number; valableAPartir
   imports: [FormsModule, AdminPageBannerComponent],
   host: { class: 'block' },
   template: `
-    <main class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <main class="app-shell space-y-6 py-6 sm:py-8">
       <parking-admin-banner title="Tarif horaire" description="Consultez et ajustez le tarif de base appliqué aux réservations." code="02">
         <button banner-action class="min-h-10 rounded-lg border border-white/15 bg-[#fcfdff]/[0.06] px-4 py-2 text-sm font-semibold text-white hover:bg-[#fcfdff]/10 disabled:opacity-60" type="button" [disabled]="rateLoading || historyLoading" (click)="refresh()">↻ {{ rateLoading || historyLoading ? 'Actualisation…' : 'Actualiser' }}</button>
       </parking-admin-banner>
@@ -53,7 +53,7 @@ type TariffHistoryEntry = { id?: string | number; prixDh: number; valableAPartir
             </div>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p class="m-0 text-xs text-slate-500">Page {{ currentPage + 1 }} sur {{ totalPages }}</p>
-              <div class="flex gap-2"><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#eef4f8] disabled:opacity-40" type="button" [disabled]="currentPage === 0 || historyLoading" (click)="loadHistory(currentPage - 1)">← Précédent</button><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#eef4f8] disabled:opacity-40" type="button" [disabled]="currentPage >= totalPages - 1 || historyLoading" (click)="loadHistory(currentPage + 1)">Suivant →</button></div>
+              <div class="flex gap-2"><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold button-secondary" type="button" [disabled]="currentPage === 0 || historyLoading" (click)="loadHistory(currentPage - 1)">← Précédent</button><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold button-secondary" type="button" [disabled]="currentPage >= totalPages - 1 || historyLoading" (click)="loadHistory(currentPage + 1)">Suivant →</button></div>
             </div>
           }
         </section>

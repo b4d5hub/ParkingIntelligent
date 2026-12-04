@@ -11,14 +11,11 @@ import { showToast } from '../../../js/ui/toast.js';
   host: { class: 'block' },
   imports: [FormsModule],
   template: `
-    <section class="mx-auto grid min-h-[calc(100dvh-150px)] w-full max-w-6xl grid-cols-1 items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:px-8" aria-label="Connexion">
+    <section class="app-shell grid min-h-[calc(100dvh-150px)] grid-cols-1 items-center gap-8 py-8 lg:grid-cols-[1fr_1fr] lg:gap-16" aria-label="Connexion">
 
       <!-- Brand panel: desktop only, so the form is always the first thing on mobile -->
       <aside class="relative isolate hidden overflow-hidden rounded-3xl bg-emerald-950 px-10 py-12 text-white lg:flex lg:min-h-[560px] lg:flex-col lg:justify-between" aria-hidden="true">
-        <div class="flex items-center gap-2.5 text-sm font-semibold">
-          <span class="grid size-8 place-items-center rounded-lg bg-white/10 ring-1 ring-white/25">P</span>
-          Parking intelligent
-        </div>
+        <img class="block h-16 w-80 max-w-full object-cover" src="assets/parking-intelligent-logo.png" alt="" width="320" height="64">
 
         <div>
           <p class="max-w-sm text-[clamp(2.25rem,3.6vw,3.25rem)] font-bold leading-[1.08] tracking-tight">Stationnez sans y penser.</p>
@@ -43,10 +40,7 @@ import { showToast } from '../../../js/ui/toast.js';
 
       <div class="mx-auto w-full max-w-md">
         <!-- Compact brand for small screens -->
-        <div class="mb-6 flex items-center gap-2.5 text-sm font-semibold text-emerald-900 lg:hidden">
-          <span class="grid size-8 place-items-center rounded-lg bg-emerald-900 text-white" aria-hidden="true">P</span>
-          Parking intelligent
-        </div>
+        <img class="mb-6 block h-14 w-70 max-w-full object-cover lg:hidden" src="assets/parking-intelligent-logo.png" alt="Parking intelligent" width="280" height="56">
 
         <form class="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-9"
               novalidate
@@ -101,7 +95,7 @@ import { showToast } from '../../../js/ui/toast.js';
                   (keyup)="updateCapsLock($event)" (keydown)="updateCapsLock($event)" (blur)="capsLock = false"
                   [(ngModel)]="password" #passwordCtrl="ngModel">
                 <button type="button"
-                  class="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-slate-500 hover:text-slate-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700"
+                  class="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg bg-transparent text-slate-600 hover:text-slate-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700"
                   [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
                   [attr.aria-pressed]="showPassword"
                   (click)="showPassword = !showPassword">

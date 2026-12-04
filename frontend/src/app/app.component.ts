@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, HostListener } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, inject, viewChild } from '@angular/core';
 import { LoginComponent } from './auth/login.component';
 import { AdminDashboardComponent } from './admin/admin-dashboard.component';
 import { AdminPlacesComponent } from './admin/admin-places.component';
@@ -17,19 +17,18 @@ import { AgentOperationsComponent } from './agent/agent-operations.component';
   host: { class: 'block' },
   imports: [LoginComponent, AdminDashboardComponent, AdminPlacesComponent, AdminTariffsComponent, AdminSubscriptionsComponent, AdminReservationsComponent, AdminUsersComponent, DriverReserveComponent, DriverHistoryComponent, DriverSubscriptionsComponent, AgentOperationsComponent],
   template: `
-    <header class="sticky top-0 z-40 border-b border-white/10 bg-[#101d2c] text-white shadow-lg shadow-slate-950/10">
-      <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <a href="#login" class="group flex min-w-0 items-center gap-3 rounded-lg text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c5f277]" id="brand-link">
-          <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#c5f277] text-base font-black text-[#101d2c] shadow-sm" aria-hidden="true">P</span>
-          <span class="min-w-0"><strong class="block truncate text-sm font-bold tracking-tight sm:text-base">Parking intelligent</strong><small class="hidden text-[0.62rem] font-semibold tracking-[0.15em] text-slate-400 sm:block">MOBILITÉ URBAINE</small></span>
+    <header #appHeader class="sticky top-0 z-40 border-b border-white/10 bg-[#101d2c] text-white shadow-lg shadow-slate-950/10">
+      <div class="app-shell flex items-center justify-between gap-4 py-3">
+        <a href="#login" class="flex min-w-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c5f277]" id="brand-link">
+          <img class="block h-10 w-50 max-w-full object-cover sm:h-12 sm:w-60" src="assets/parking-intelligent-logo.png" alt="Parking intelligent" width="240" height="48">
         </a>
-        <div id="identity" class="flex min-w-0 items-center gap-3" hidden>
-          <span class="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-xs font-bold text-[#c5f277]" aria-hidden="true">PI</span>
+        <div id="identity" class="flex w-auto shrink-0 items-center gap-3" hidden>
+          <span class="hidden size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] text-xs font-bold text-[#c5f277] sm:grid" aria-hidden="true">PI</span>
           <span class="hidden min-w-0 text-right sm:block"><small class="block text-[0.6rem] font-bold uppercase tracking-[0.14em] text-slate-400">Connecté en tant que</small><strong class="block max-w-48 truncate text-xs font-semibold text-white" id="display-name"></strong></span>
           <button id="logout-btn" type="button" class="min-h-9 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-[#c5f277]/50 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c5f277]">Déconnexion</button>
         </div>
       </div>
-      <nav id="role-navigation" class="mx-auto mb-0 flex w-full max-w-7xl gap-2 overflow-x-auto border-t border-b-0 border-white/10 px-4 py-2 sm:px-6 lg:px-8" aria-label="Espaces du parking" hidden></nav>
+      <nav id="role-navigation" class="app-shell mb-0 flex gap-2 overflow-x-auto border-t border-b-0 border-white/10 py-2" aria-label="Espaces du parking" hidden></nav>
     </header>
     @if (isReady && isLogin) {
       <parking-login (loginSuccess)="openUserSpace()"></parking-login>
@@ -46,7 +45,7 @@ import { AgentOperationsComponent } from './agent/agent-operations.component';
     @if (isReady && driverRoute === '#history') { <parking-driver-history></parking-driver-history> }
     @if (isReady && driverRoute === '#subscriptions') { <parking-driver-subscriptions></parking-driver-subscriptions> }
     @if (isReady && isAgentRoute) { <parking-agent-operations></parking-agent-operations> }
-    <main id="app" [hidden]="!isReady || isLogin || isAdminRoute || isDriverRoute || isAgentRoute">
+    <main class="app-shell" id="app" [hidden]="!isReady || isLogin || isAdminRoute || isDriverRoute || isAgentRoute">
       <div id="page-content" role="region" aria-live="polite"></div>
     </main>
     <div id="toast-container" class="toast-container" role="region" aria-label="Notifications"></div>
@@ -54,6 +53,10 @@ import { AgentOperationsComponent } from './agent/agent-operations.component';
   `
 })
 export class AppComponent implements AfterViewInit {
+  private readonly appHeader = viewChild.required<ElementRef<HTMLElement>>('appHeader');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+
   isReady = false;
   isLogin = !window.location.hash || window.location.hash === '#login';
   adminRoute = window.location.hash.startsWith('#admin-') ? window.location.hash : '';
@@ -81,6 +84,13 @@ export class AppComponent implements AfterViewInit {
   }
 
   async ngAfterViewInit(): Promise<void> {
+    const header = this.appHeader().nativeElement;
+    const headerObserver = new ResizeObserver(() => {
+      this.host.nativeElement.style.setProperty('--app-header-height', header.offsetHeight + 'px');
+    });
+    headerObserver.observe(header);
+    this.destroyRef.onDestroy(() => headerObserver.disconnect());
+
     // Le shell JS conserve la session et la navigation ; Angular rend les écrans.
     const legacyApplication = await import('../../js/main.js');
     await legacyApplication.appReady;

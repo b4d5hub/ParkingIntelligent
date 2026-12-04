@@ -5,3 +5,71 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" source("./");
 @source "../js";
+
+@utility app-shell {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @variant sm {
+    padding-inline: 1.5rem;
+  }
+
+  @variant lg {
+    padding-inline: 2rem;
+  }
+}
+
+.booking-panel {
+  scroll-margin-block-start: calc(var(--app-header-height, 0px) + 1rem);
+}
+
+.booking-shortcut {
+  display: flex;
+  position: sticky;
+  top: calc(var(--app-header-height, 0px) + 0.5rem);
+}
+
+.booking-vehicle-options {
+  position: absolute;
+}
+
+@media (min-width: 64rem) and (min-height: 36rem) {
+  .booking-panel {
+    position: sticky;
+    top: calc(var(--app-header-height, 0px) + 1rem);
+    /* La marge basse inclut l’espacement de la page et le pied de page. */
+    max-height: calc(100dvh - var(--app-header-height, 0px) - 5.5rem);
+  }
+
+  .booking-fields {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: #b9c8d8 transparent;
+  }
+
+  .booking-vehicle-options {
+    position: static;
+  }
+
+  .booking-shortcut {
+    display: none;
+  }
+}
+
+/* Associe le texte et le fond des actions secondaires. */
+@utility button-secondary {
+  background-color: #fff;
+  color: #263649;
+
+  &:enabled:hover {
+    background-color: #eef4f8;
+  }
+
+  &:disabled {
+    background-color: #e2e8f0;
+    color: #475569;
+    cursor: not-allowed;
+  }
+}
