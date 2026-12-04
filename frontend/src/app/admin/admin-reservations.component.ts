@@ -16,7 +16,7 @@ type Reservation = { id: string | number; conducteurId: string | number; placeId
   imports: [FormsModule, AdminPageBannerComponent],
   host: { class: 'block' },
   template: `
-    <main class="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <main class="app-shell space-y-6 py-6 sm:py-8">
       <parking-admin-banner title="Réservations" description="Consultez et filtrez les réservations du parking." code="04">
         <button banner-action class="min-h-10 rounded-lg border border-white/15 bg-[#fcfdff]/[0.06] px-4 py-2 text-sm font-semibold text-white hover:bg-[#fcfdff]/10 disabled:opacity-60" type="button" [disabled]="loading" (click)="loadReservations(currentPage)">↻ {{ loading ? 'Actualisation…' : 'Actualiser' }}</button>
       </parking-admin-banner>
@@ -31,7 +31,7 @@ type Reservation = { id: string | number; conducteurId: string | number; placeId
           <label class="grid gap-1 text-xs font-semibold text-slate-600">Conducteur (ID)<input class="h-10 rounded-lg border border-[#cbd5df] bg-[#eef4f8] px-2.5 text-sm font-normal" type="number" name="conducteurId" min="1" placeholder="Ex. 2" [(ngModel)]="draftFilters.conducteurId"></label>
         </div>
         @if (filterError) { <p class="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900" role="alert">{{ filterError }}</p> }
-        <div class="flex flex-wrap gap-2"><button class="min-h-10 rounded-lg bg-[#101d2c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#263649] disabled:opacity-60" type="submit" [disabled]="loading">Appliquer les filtres</button><button class="min-h-10 rounded-lg border border-[#cbd5df] px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-[#eef4f8]" type="button" (click)="resetFilters()">Réinitialiser</button></div>
+        <div class="flex flex-wrap gap-2"><button class="min-h-10 rounded-lg bg-[#101d2c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#263649] disabled:opacity-60" type="submit" [disabled]="loading">Appliquer les filtres</button><button class="min-h-10 rounded-lg border border-[#cbd5df] px-4 py-2 text-sm font-semibold button-secondary" type="button" (click)="resetFilters()">Réinitialiser</button></div>
       </form>
 
       <section class="min-w-0 rounded-2xl border border-[#d6dee8] bg-[#fcfdff] p-4 shadow-sm sm:p-5" aria-label="Résultats des réservations">
@@ -53,7 +53,7 @@ type Reservation = { id: string | number; conducteurId: string | number; placeId
               </tbody>
             </table>
           </div>
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-3"><p class="m-0 text-xs text-slate-500">Page {{ currentPage + 1 }} sur {{ totalPages }}</p><div class="flex gap-2"><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#eef4f8] disabled:opacity-40" type="button" [disabled]="currentPage === 0 || loading" (click)="loadReservations(currentPage - 1)">← Précédent</button><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#eef4f8] disabled:opacity-40" type="button" [disabled]="currentPage >= totalPages - 1 || loading" (click)="loadReservations(currentPage + 1)">Suivant →</button></div></div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3"><p class="m-0 text-xs text-slate-500">Page {{ currentPage + 1 }} sur {{ totalPages }}</p><div class="flex gap-2"><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold button-secondary" type="button" [disabled]="currentPage === 0 || loading" (click)="loadReservations(currentPage - 1)">← Précédent</button><button class="min-h-9 rounded-lg border border-[#cbd5df] px-3 py-1.5 text-xs font-semibold button-secondary" type="button" [disabled]="currentPage >= totalPages - 1 || loading" (click)="loadReservations(currentPage + 1)">Suivant →</button></div></div>
         }
       </section>
     </main>

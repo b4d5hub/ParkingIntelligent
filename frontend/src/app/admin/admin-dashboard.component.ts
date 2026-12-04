@@ -27,7 +27,7 @@ type ChartPoint = { key: string; label: string; value: number; accent: string };
   host: { class: 'block' },
   imports: [FormsModule, AdminPageBannerComponent],
   template: `
-    <section class="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8" aria-label="Tableau de bord administrateur">
+    <section class="app-shell space-y-6 py-6 sm:py-8" aria-label="Tableau de bord administrateur">
       <parking-admin-banner title="Tableau de bord" description="Une vue d’ensemble de l’activité de votre parking." code="00">
         <button banner-action type="button" class="min-h-10 rounded-lg bg-[#c5f277] px-4 py-2 text-sm font-bold text-[#101d2c] transition hover:bg-[#d2fa8d] disabled:opacity-60" [disabled]="refreshing" (click)="refresh()"><span class="mr-1 text-lg" aria-hidden="true">↻</span>{{ refreshing ? 'Actualisation…' : 'Actualiser' }}</button>
       </parking-admin-banner>

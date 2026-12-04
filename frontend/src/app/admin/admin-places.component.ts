@@ -14,7 +14,7 @@ type Place = { id: string | number; numero: string; statut: string };
   imports: [FormsModule, AdminPageBannerComponent],
   host: { class: 'block' },
   template: `
-    <main class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <main class="app-shell space-y-6 py-6 sm:py-8">
       <parking-admin-banner title="Places du parking" description="Gérez la disponibilité et la mise hors service des places." code="01">
         <button banner-action class="min-h-10 rounded-lg border border-white/15 bg-[#fcfdff]/[0.06] px-4 py-2 text-sm font-semibold text-white hover:bg-[#fcfdff]/10 disabled:opacity-60" type="button" [disabled]="loading" (click)="loadPlaces()">↻ {{ loading ? 'Actualisation…' : 'Actualiser' }}</button>
       </parking-admin-banner>
