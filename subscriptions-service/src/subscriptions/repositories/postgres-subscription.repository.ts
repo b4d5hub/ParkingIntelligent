@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Pool, type QueryResultRow } from 'pg';
+import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 import { DATABASE_POOL } from '../../database/database.module';
 import { SubscriptionEntity } from '../entities/subscription.entity';
 import type { SubscriptionPeriod, SubscriptionPrice, SubscriptionStatus } from '../entities/subscription.entity';
-import { SubscriptionNotFoundError, SubscriptionPaymentConflictError } from './subscription.repository';
+import { ActiveSubscriptionExistsError, SubscriptionNotFoundError, SubscriptionPaymentConflictError } from './subscription.repository';
 import type { NewSubscription, PaginatedSubscriptions, SubscriptionPriceRepository, SubscriptionRepository } from './subscription.repository';
 
 interface SubscriptionRow extends QueryResultRow {
@@ -35,12 +35,35 @@ export class PostgresSubscriptionRepository implements SubscriptionRepository, S
   async create(input: NewSubscription): Promise<SubscriptionEntity> {
     const status = input.status ?? 'ACTIVE';
     const paymentReference = input.paymentReference ?? null;
-    const { rows } = await this.pool.query<SubscriptionRow>(
-      `INSERT INTO subscriptions (user_id, period, starts_at, ends_at, price, currency, status, payment_reference)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [input.userId, input.period, input.startsAt, input.endsAt, input.price, input.currency, status, paymentReference],
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      if (status === 'ACTIVE') await this.assertNoActiveSubscription(client, input.userId);
+      const { rows } = await client.query<SubscriptionRow>(
+        `INSERT INTO subscriptions (user_id, period, starts_at, ends_at, price, currency, status, payment_reference)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+        [input.userId, input.period, input.startsAt, input.endsAt, input.price, input.currency, status, paymentReference],
+      );
+      await client.query('COMMIT');
+      return mapEntity(rows[0]);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  private async assertNoActiveSubscription(client: PoolClient, userId: string): Promise<void> {
+    // Serialize activations for this account, including its first subscription.
+    await client.query('SELECT id FROM parking_auth_users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+    const { rows } = await client.query(
+      `SELECT 1 FROM subscriptions
+       WHERE user_id = $1 AND status = 'ACTIVE' AND ends_at > statement_timestamp()
+       LIMIT 1`,
+      [userId],
     );
-    return mapEntity(rows[0]);
+    if (rows.length) throw new ActiveSubscriptionExistsError();
   }
 
   async findByUserId(userId: string): Promise<SubscriptionEntity[]> {
@@ -71,6 +94,7 @@ export class PostgresSubscriptionRepository implements SubscriptionRepository, S
         return current;
       }
       if (current.status !== 'PENDING_PAYMENT') throw new SubscriptionPaymentConflictError('Subscription is not awaiting payment.');
+      await this.assertNoActiveSubscription(client, current.userId);
       const { rows: updated } = await client.query<SubscriptionRow>(
         `UPDATE subscriptions SET status = 'ACTIVE', payment_reference = $2
          WHERE id = $1 RETURNING *`, [id, paymentReference],

@@ -5,6 +5,7 @@ export const SUBSCRIPTION_PRICE_REPOSITORY = Symbol('SUBSCRIPTION_PRICE_REPOSITO
 
 export class SubscriptionNotFoundError extends Error {}
 export class SubscriptionPaymentConflictError extends Error {}
+export class ActiveSubscriptionExistsError extends Error {}
 
 export interface NewSubscription {
   userId: string;

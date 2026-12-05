@@ -1,6 +1,7 @@
 import { Pool, type PoolClient } from 'pg';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PostgresSubscriptionRepository } from '../src/subscriptions/repositories/postgres-subscription.repository';
+import { ActiveSubscriptionExistsError, type NewSubscription } from '../src/subscriptions/repositories/subscription.repository';
 
 const pendingRow = {
   id: '10000000-0000-4000-8000-000000000001',
@@ -14,6 +15,17 @@ const pendingRow = {
   payment_reference: null,
   expiration_notification_sent_at: null,
   created_at: new Date('2026-04-01T00:00:00.000Z'),
+};
+
+const newSubscription: NewSubscription = {
+  userId: '42',
+  period: 'MONTHLY',
+  startsAt: pendingRow.starts_at,
+  endsAt: pendingRow.ends_at,
+  price: '450.00',
+  currency: 'MAD',
+  status: 'ACTIVE',
+  paymentReference: 'SIM-test-ref',
 };
 
 describe('PostgresSubscriptionRepository payment transition', () => {
@@ -31,13 +43,15 @@ describe('PostgresSubscriptionRepository payment transition', () => {
     vi.mocked(client.query)
       .mockResolvedValueOnce({ rows: [] } as never) // BEGIN
       .mockResolvedValueOnce({ rows: [pendingRow] } as never) // SELECT FOR UPDATE
+      .mockResolvedValueOnce({ rows: [{ id: '42' }] } as never) // Lock account
+      .mockResolvedValueOnce({ rows: [] } as never) // No active subscription
       .mockResolvedValueOnce({ rows: [activeRow] } as never) // UPDATE
       .mockResolvedValueOnce({ rows: [] } as never); // COMMIT
 
     const result = await repository.activateAfterPayment(pendingRow.id, 'pay-123');
     expect(result.status).toBe('ACTIVE');
     expect(result.paymentReference).toBe('pay-123');
-    expect(client.query).toHaveBeenCalledTimes(4);
+    expect(client.query).toHaveBeenCalledTimes(6);
     expect(client.release).toHaveBeenCalledOnce();
   });
 
@@ -78,32 +92,45 @@ describe('PostgresSubscriptionRepository payment transition', () => {
   });
 
   it('creates an active subscription with payment reference', async () => {
-    const pool = {
-      query: vi.fn().mockResolvedValue({
-        rows: [{
-          ...pendingRow,
-          status: 'ACTIVE',
-          payment_reference: 'SIM-test-ref',
-        }],
-      }),
-    } as unknown as Pool;
-    const repo = new PostgresSubscriptionRepository(pool);
-    const result = await repo.create({
-      userId: '42',
-      period: 'MONTHLY',
-      startsAt: pendingRow.starts_at,
-      endsAt: pendingRow.ends_at,
-      price: '450.00',
-      currency: 'MAD',
-      status: 'ACTIVE',
-      paymentReference: 'SIM-test-ref',
-    });
+    vi.mocked(client.query)
+      .mockResolvedValueOnce({ rows: [] } as never) // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: '42' }] } as never) // Lock account
+      .mockResolvedValueOnce({ rows: [] } as never) // No active subscription
+      .mockResolvedValueOnce({ rows: [{ ...pendingRow, status: 'ACTIVE', payment_reference: 'SIM-test-ref' }] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never); // COMMIT
+    const result = await repository.create(newSubscription);
     expect(result.status).toBe('ACTIVE');
     expect(result.paymentReference).toBe('SIM-test-ref');
-    expect(pool.query).toHaveBeenCalledWith(
+    expect(client.query).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO subscriptions'),
       expect.arrayContaining(['42', 'MONTHLY', 'ACTIVE', 'SIM-test-ref']),
     );
+  });
+
+  it('rolls back creation when the account already has an active subscription', async () => {
+    vi.mocked(client.query)
+      .mockResolvedValueOnce({ rows: [] } as never) // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: '42' }] } as never) // Lock account
+      .mockResolvedValueOnce({ rows: [{ '?column?': 1 }] } as never) // Existing active subscription
+      .mockResolvedValueOnce({ rows: [] } as never); // ROLLBACK
+
+    await expect(repository.create(newSubscription)).rejects.toBeInstanceOf(ActiveSubscriptionExistsError);
+    expect(client.query).toHaveBeenNthCalledWith(2, expect.stringContaining('FOR NO KEY UPDATE'), ['42']);
+    expect(client.query).toHaveBeenNthCalledWith(4, 'ROLLBACK');
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it('rolls back pending payment activation when another subscription is active', async () => {
+    vi.mocked(client.query)
+      .mockResolvedValueOnce({ rows: [] } as never) // BEGIN
+      .mockResolvedValueOnce({ rows: [pendingRow] } as never) // SELECT FOR UPDATE
+      .mockResolvedValueOnce({ rows: [{ id: '42' }] } as never) // Lock account
+      .mockResolvedValueOnce({ rows: [{ '?column?': 1 }] } as never) // Existing active subscription
+      .mockResolvedValueOnce({ rows: [] } as never); // ROLLBACK
+
+    await expect(repository.activateAfterPayment(pendingRow.id, 'pay-123')).rejects.toBeInstanceOf(ActiveSubscriptionExistsError);
+    expect(client.query).toHaveBeenNthCalledWith(5, 'ROLLBACK');
+    expect(client.release).toHaveBeenCalledOnce();
   });
 
   it('findAllActivePrices returns active prices in catalog', async () => {

@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import type { SubscriptionDates, SubscriptionEntity, SubscriptionPeriod, SubscriptionPrice } from './entities/subscription.entity';
 import { SYSTEM_CLOCK } from './helper/system-clock';
 import {
+  ActiveSubscriptionExistsError,
   SUBSCRIPTION_PRICE_REPOSITORY,
   SUBSCRIPTION_REPOSITORY,
   SubscriptionNotFoundError,
@@ -17,6 +18,13 @@ import type { CreateSubscriptionDto } from './dto/create-subscription.dto';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOTICE_MS = 7 * DAY_MS;
+
+function activeSubscriptionConflict(): ConflictException {
+  return new ConflictException({
+    code: 'ACTIVE_SUBSCRIPTION_EXISTS',
+    message: 'Annulez votre abonnement actif avant de choisir une autre formule.',
+  });
+}
 
 function addUtcMonthsClamped(date: Date, months: number): Date {
   const result = new Date(date);
@@ -44,16 +52,21 @@ export class SubscriptionsService {
     if (Number.isNaN(startsAt.getTime())) throw new BadRequestException('Invalid start date.');
     if (startsAt.getTime() < currentTime.getTime()) throw new BadRequestException('Start date cannot be in the past.');
     const paymentReference = `SIM-${randomUUID()}`;
-    return this.subscriptions.create({
-      userId,
-      period: dto.period,
-      startsAt,
-      endsAt: this.calculateEndDate(startsAt, dto.period),
-      price: price.price,
-      currency: price.currency,
-      status: 'ACTIVE',
-      paymentReference,
-    });
+    try {
+      return await this.subscriptions.create({
+        userId,
+        period: dto.period,
+        startsAt,
+        endsAt: this.calculateEndDate(startsAt, dto.period),
+        price: price.price,
+        currency: price.currency,
+        status: 'ACTIVE',
+        paymentReference,
+      });
+    } catch (error) {
+      if (error instanceof ActiveSubscriptionExistsError) throw activeSubscriptionConflict();
+      throw error;
+    }
   }
 
   async getPlans(): Promise<SubscriptionPrice[]> {
@@ -134,6 +147,7 @@ export class SubscriptionsService {
     try {
       return await this.subscriptions.activateAfterPayment(id, paymentReference);
     } catch (error) {
+      if (error instanceof ActiveSubscriptionExistsError) throw activeSubscriptionConflict();
       if (error instanceof SubscriptionNotFoundError) throw new NotFoundException(error.message);
       if (error instanceof SubscriptionPaymentConflictError) throw new ConflictException(error.message);
       throw error;
